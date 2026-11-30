@@ -6,6 +6,9 @@ venv/
 __pycache__/
 *.pyc
 
+# Caché de la API: se regenera sola al ejecutar el programa
+data/cache/*.json
+
 # Registro de ejecución local
 analizador_f1.log
 

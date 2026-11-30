@@ -1,19 +1,24 @@
-"""Consultas a la API Jolpica-F1.
+"""Consultas a la API Jolpica-F1 con caché local en archivos JSON.
 
 Jolpica-F1 es la sucesora gratuita de la API Ergast. Este módulo es el
 único que se conecta a internet: el resto del programa recibe los datos
 ya descargados.
 
 Decisiones de diseño:
+    - Caché en disco: los datos de temporadas terminadas no cambian, así
+      que se descargan una sola vez. La temporada en curso se renueva
+      cada cierto tiempo porque suma carreras nuevas.
     - Paginación: la API devuelve como máximo 100 filas por consulta,
       por lo que se piden páginas hasta completar el total.
     - Pausa entre consultas para respetar el límite de la API
       (4 consultas por segundo).
 """
 
+import json
 import logging
 import time
-from datetime import date
+from datetime import date, datetime, timedelta
+from pathlib import Path
 
 import requests
 
@@ -23,6 +28,9 @@ TIEMPO_ESPERA_SEGUNDOS = 10
 LIMITE_POR_PAGINA = 100
 PAUSA_ENTRE_CONSULTAS = 0.3
 PRIMERA_TEMPORADA = 1950
+
+CARPETA_CACHE = Path("data/cache")
+VIGENCIA_TEMPORADA_EN_CURSO = timedelta(hours=12)
 
 
 class ErrorAPI(Exception):
@@ -45,18 +53,50 @@ def validar_temporada(temporada: int) -> None:
 
 def obtener_campeonato_pilotos(temporada: int) -> dict:
     """Devuelve la clasificación de pilotos (al día si está en curso)."""
-    validar_temporada(temporada)
-    paginas = _descargar_todas_las_paginas(temporada, "driverStandings")
-    return {"paginas": paginas}
+    return _obtener_con_cache(temporada, "driverStandings")
 
 
 def obtener_campeonato_constructores(temporada: int) -> dict:
     """Devuelve la clasificación de constructores de una temporada."""
+    return _obtener_con_cache(temporada, "constructorStandings")
+
+
+def _obtener_con_cache(temporada: int, recurso: str) -> dict:
+    """Busca el recurso en la caché y, si no está vigente, lo descarga.
+
+    Returns:
+        Diccionario con la clave "paginas": la lista de respuestas
+        "MRData" tal como las entrega la API.
+    """
     validar_temporada(temporada)
-    paginas = _descargar_todas_las_paginas(
-        temporada, "constructorStandings"
-    )
-    return {"paginas": paginas}
+    ruta = CARPETA_CACHE / f"{temporada}_{recurso}.json"
+
+    if _cache_vigente(ruta, temporada):
+        logging.info(f"Caché usada: {ruta}")
+        with open(ruta, encoding="utf-8") as archivo:
+            return json.load(archivo)
+
+    datos = {"paginas": _descargar_todas_las_paginas(temporada, recurso)}
+    _guardar_cache(ruta, datos)
+    return datos
+
+
+def _cache_vigente(ruta: Path, temporada: int) -> bool:
+    """Indica si el archivo de caché existe y sigue siendo válido."""
+    if not ruta.exists():
+        return False
+    if temporada < date.today().year:
+        return True
+    modificado = datetime.fromtimestamp(ruta.stat().st_mtime)
+    return datetime.now() - modificado < VIGENCIA_TEMPORADA_EN_CURSO
+
+
+def _guardar_cache(ruta: Path, datos: dict) -> None:
+    """Guarda los datos descargados en un archivo JSON."""
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    with open(ruta, "w", encoding="utf-8") as archivo:
+        json.dump(datos, archivo, ensure_ascii=False, indent=2)
+    logging.info(f"Caché guardada: {ruta}")
 
 
 def _descargar_todas_las_paginas(temporada: int, recurso: str) -> list:
@@ -129,9 +169,3 @@ def _leer_respuesta(respuesta: requests.Response, url: str) -> dict:
         raise ErrorAPI(
             "La API devolvió datos con formato inesperado."
         ) from error
-
-
-if __name__ == "__main__":
-    datos = obtener_campeonato_pilotos(2024)
-    print(f"Páginas descargadas: {len(datos['paginas'])}")
-    print(f"Pilotos en la clasificación: {datos['paginas'][0]['total']}")
