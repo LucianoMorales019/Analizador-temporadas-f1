@@ -1,9 +1,9 @@
 # Analizador de Temporadas de F1
 
 Programa de consola en Python que descarga datos reales de Fórmula 1 y
-analiza una temporada completa: campeonatos, resultados por carrera y
-(en desarrollo) evolución de puntos, duelos entre compañeros de equipo
-y gráficos.
+analiza una temporada completa: campeonatos, resultados por carrera,
+evolución de puntos, duelos entre compañeros de equipo, posiciones
+ganadas y estadísticas por piloto.
 
 Trabajo Final de **Programación 1** – Ciencia de Datos (ISTEA), 2026.
 
@@ -15,9 +15,11 @@ Trabajo Final de **Programación 1** – Ciencia de Datos (ISTEA), 2026.
 | Campeonato de pilotos | Posición, puntos, victorias y equipo de cada piloto | ✅ |
 | Campeonato de constructores | Posición, puntos y victorias de cada equipo | ✅ |
 | Resultados de una carrera | Llegada, largada, puntos y estado de cada piloto | ✅ |
-| Evolución de puntos | Puntos acumulados carrera a carrera (gráfico) | 🔜 |
-| Duelo de compañeros | Quién terminó delante más veces en cada equipo | 🔜 |
-| Ganancia de posiciones | Diferencia entre largada y llegada | 🔜 |
+| Evolución de puntos | Puntos acumulados por ronda (con sprints) y desde cuándo lideró el campeón | ✅ |
+| Duelo entre compañeros | Quién terminó delante más veces en cada equipo | ✅ |
+| Posiciones ganadas | Puestos ganados entre largada y llegada: total, promedio y mejor remontada | ✅ |
+| Estadísticas de un piloto | Victorias, podios, abandonos, mediana y desvío del puesto de llegada | ✅ |
+| Gráficos | Evolución de puntos y duelos en PNG | 🔜 |
 | Reporte de temporada | Resumen exportado a archivo | 🔜 |
 
 ## Instalación
@@ -54,7 +56,8 @@ analizador-temporadas-f1/
 ├── main.py              # Menú: pide datos y delega en el paquete f1
 ├── f1/                  # Paquete propio
 │   ├── api.py           # Consultas a la API, paginación y caché
-│   └── procesamiento.py # Respuestas JSON → tablas de pandas
+│   ├── procesamiento.py # Respuestas JSON → tablas de pandas
+│   └── analisis.py      # Métricas: acumulados, duelos, posiciones
 ├── data/cache/          # Respuestas guardadas (se generan solas)
 ├── graficos/            # Gráficos PNG generados
 ├── reportes/            # Reportes generados
@@ -77,6 +80,19 @@ User-Agent propio, pausa entre consultas y caché local.
   así que el resto del programa se puede probar sin conexión.
 - **Errores controlados:** sin conexión, límite de consultas, temporada
   fuera de rango u opción inválida muestran un mensaje y vuelven al menú.
+
+## Reglas del análisis
+
+- **Sprints incluidos:** los puntos acumulados suman carreras y sprints
+  (desde 2021), así el total coincide con el campeonato oficial. Hasta
+  1990 no contaban todos los resultados, por eso en esos años la suma
+  puede superar los puntos oficiales.
+- **Duelos justos:** solo se comparan las carreras que los dos compañeros
+  terminaron, para que una rotura no cuente como derrota del piloto.
+- **Posiciones ganadas:** se calculan como largada − llegada, solo en
+  carreras terminadas; las largadas desde boxes (largada 0) se descartan.
+- **Mediana además del promedio:** un abandono o un mal resultado aislado
+  mueve mucho el promedio; la mediana muestra el resultado típico.
 
 ## Librerías externas
 

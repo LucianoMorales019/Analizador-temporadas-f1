@@ -52,10 +52,24 @@ def tabla_resultados(datos: dict) -> pd.DataFrame:
     como cada fila es un resultado individual, alcanza con recorrerlas
     todas en orden.
     """
+    return _tabla_de_resultados(datos, "Results")
+
+
+def tabla_sprints(datos: dict) -> pd.DataFrame:
+    """Arma los resultados de las carreras sprint: una fila por piloto.
+
+    Las temporadas anteriores a 2021 no tienen sprints: la tabla queda
+    vacía.
+    """
+    return _tabla_de_resultados(datos, "SprintResults")
+
+
+def _tabla_de_resultados(datos: dict, clave: str) -> pd.DataFrame:
+    """Recorre todas las páginas y junta los resultados de la clave dada."""
     filas = []
     for pagina in datos["paginas"]:
         for carrera in pagina["RaceTable"]["Races"]:
-            for resultado in carrera["Results"]:
+            for resultado in carrera.get(clave, []):
                 filas.append(_fila_resultado(carrera, resultado))
     return _convertir_numeros(
         pd.DataFrame(filas), ["ronda", "largada", "llegada", "puntos"]
@@ -70,13 +84,23 @@ def _fila_resultado(carrera: dict, resultado: dict) -> dict:
         "carrera": carrera["raceName"],
         "fecha": carrera["date"],
         "piloto": f"{piloto['givenName']} {piloto['familyName']}",
-        "codigo": piloto.get("code", ""),
+        "codigo": piloto.get("code") or piloto["familyName"][:3].upper(),
         "equipo": resultado["Constructor"]["name"],
         "largada": resultado["grid"],
         "llegada": resultado["position"],
         "puntos": resultado["points"],
         "estado": resultado["status"],
+        "clasificado": _fue_clasificado(resultado),
     }
+
+
+def _fue_clasificado(resultado: dict) -> bool:
+    """Indica si el piloto terminó clasificado en la carrera.
+
+    La API marca con una letra a quien no terminó (R: abandono,
+    D: descalificado, W: no largó, etc.) y con un número a los demás.
+    """
+    return resultado.get("positionText", resultado["position"]).isdigit()
 
 
 def _lista_clasificacion(datos: dict, clave: str) -> list:

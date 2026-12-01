@@ -8,7 +8,7 @@ import logging
 
 from tabulate import tabulate
 
-from f1 import api, procesamiento
+from f1 import analisis, api, procesamiento
 
 logging.basicConfig(
     filename="analizador_f1.log",
@@ -19,12 +19,19 @@ logging.basicConfig(
 )
 
 INICIO_CAMPEONATO_CONSTRUCTORES = 1958
+FIN_PUNTAJES_DESCARTADOS = 1990
+PILOTOS_EN_EVOLUCION = 5
+PILOTOS_EN_RANKING = 10
 
 OPCIONES_MENU = {
     "1": "Elegir temporada",
     "2": "Campeonato de pilotos",
     "3": "Campeonato de constructores",
     "4": "Resultados de una carrera",
+    "5": "Evolución de puntos",
+    "6": "Duelo entre compañeros",
+    "7": "Posiciones ganadas en carrera",
+    "8": "Estadísticas de un piloto",
     "0": "Salir",
 }
 
@@ -38,10 +45,10 @@ def mostrar_menu(temporada: int | None) -> None:
         print(f"  {numero}. {descripcion}")
 
 
-def mostrar_tabla(tabla, titulo: str) -> None:
-    """Imprime un DataFrame como tabla con bordes."""
+def mostrar_tabla(tabla, titulo: str, encabezados="keys") -> None:
+    """Imprime una tabla (DataFrame o lista de filas) con bordes."""
     print(f"\n--- {titulo} ---")
-    print(tabulate(tabla, headers="keys", tablefmt="rounded_outline",
+    print(tabulate(tabla, headers=encabezados, tablefmt="rounded_outline",
                    showindex=False))
 
 
@@ -61,6 +68,11 @@ def pedir_temporada() -> int | None:
         logging.warning(f"Temporada inválida ingresada: {texto!r}")
         return None
     return temporada
+
+
+def cargar_resultados(temporada: int):
+    """Descarga y procesa los resultados de carrera de la temporada."""
+    return procesamiento.tabla_resultados(api.obtener_resultados(temporada))
 
 
 def ver_campeonato_pilotos(temporada: int) -> None:
@@ -88,9 +100,7 @@ def ver_campeonato_constructores(temporada: int) -> None:
 
 def ver_resultados_carrera(temporada: int) -> None:
     """Lista las carreras de la temporada y muestra la que elija el usuario."""
-    resultados = procesamiento.tabla_resultados(
-        api.obtener_resultados(temporada)
-    )
+    resultados = cargar_resultados(temporada)
     if resultados.empty:
         print("[Aviso] La temporada todavía no tiene resultados.")
         return
@@ -108,15 +118,90 @@ def ver_resultados_carrera(temporada: int) -> None:
     mostrar_tabla(carrera[columnas], carrera["carrera"].iloc[0])
 
 
+def ver_evolucion_puntos(temporada: int) -> None:
+    """Muestra los puntos acumulados por ronda de los primeros pilotos."""
+    resultados = cargar_resultados(temporada)
+    if resultados.empty:
+        print("[Aviso] La temporada todavía no tiene resultados.")
+        return
+
+    sprints = procesamiento.tabla_sprints(api.obtener_sprints(temporada))
+    acumulados = analisis.puntos_acumulados(resultados, sprints)
+
+    # Se muestran códigos (VER, NOR...) para que la tabla entre en pantalla.
+    codigos = dict(zip(resultados["piloto"], resultados["codigo"]))
+    primeros = acumulados.iloc[:, :PILOTOS_EN_EVOLUCION].rename(
+        columns=codigos
+    )
+    mostrar_tabla(primeros.reset_index(), f"Puntos acumulados {temporada}")
+
+    ronda = analisis.ronda_liderazgo_definitivo(acumulados)
+    print(f"{acumulados.columns[0]} lideró sin interrupción desde la "
+          f"ronda {ronda}.")
+    if temporada <= FIN_PUNTAJES_DESCARTADOS:
+        print("[Aviso] Hasta 1990 no se sumaban todos los resultados: "
+              "los totales pueden superar los oficiales.")
+
+
+def ver_duelos(temporada: int) -> None:
+    """Muestra quién terminó delante en cada par de compañeros."""
+    resultados = cargar_resultados(temporada)
+    if resultados.empty:
+        print("[Aviso] La temporada todavía no tiene resultados.")
+        return
+    duelos = analisis.duelos_companeros(resultados)
+    mostrar_tabla(duelos, f"Duelos entre compañeros {temporada} "
+                          "(carreras que ambos terminaron)")
+
+
+def ver_posiciones_ganadas(temporada: int) -> None:
+    """Muestra los pilotos que más posiciones ganaron en carrera."""
+    resultados = cargar_resultados(temporada)
+    if resultados.empty:
+        print("[Aviso] La temporada todavía no tiene resultados.")
+        return
+    tabla = analisis.posiciones_ganadas(resultados)
+    mostrar_tabla(tabla.head(PILOTOS_EN_RANKING),
+                  f"Posiciones ganadas {temporada} (largada - llegada)")
+
+
+def ver_estadisticas_piloto(temporada: int) -> None:
+    """Pide un piloto de la lista y muestra su resumen estadístico."""
+    resultados = cargar_resultados(temporada)
+    if resultados.empty:
+        print("[Aviso] La temporada todavía no tiene resultados.")
+        return
+
+    pilotos = resultados.drop_duplicates("piloto")[["piloto", "equipo"]]
+    pilotos.insert(0, "numero", range(1, len(pilotos) + 1))
+    mostrar_tabla(pilotos, f"Pilotos {temporada}")
+
+    texto = input("Ingrese el número del piloto: ").strip()
+    if not texto.isdigit() or not 1 <= int(texto) <= len(pilotos):
+        print("[Error] Número de piloto inexistente.")
+        return
+
+    piloto = pilotos["piloto"].iloc[int(texto) - 1]
+    resumen = analisis.estadisticas_piloto(resultados, piloto)
+    mostrar_tabla(list(resumen.items()), f"{piloto} en {temporada}",
+                  encabezados=["Medida", "Valor"])
+
+
+ACCIONES = {
+    "2": ver_campeonato_pilotos,
+    "3": ver_campeonato_constructores,
+    "4": ver_resultados_carrera,
+    "5": ver_evolucion_puntos,
+    "6": ver_duelos,
+    "7": ver_posiciones_ganadas,
+    "8": ver_estadisticas_piloto,
+}
+
+
 def ejecutar_opcion(opcion: str, temporada: int) -> None:
     """Ejecuta una opción de consulta, manejando los errores de la API."""
-    acciones = {
-        "2": ver_campeonato_pilotos,
-        "3": ver_campeonato_constructores,
-        "4": ver_resultados_carrera,
-    }
     try:
-        acciones[opcion](temporada)
+        ACCIONES[opcion](temporada)
     except api.ErrorAPI as error:
         print(f"[Error] {error}")
 
@@ -138,7 +223,7 @@ def main() -> None:
             nueva_temporada = pedir_temporada()
             if nueva_temporada is not None:
                 temporada = nueva_temporada
-        elif opcion in ("2", "3", "4"):
+        elif opcion in ACCIONES:
             if temporada is None:
                 print("[Error] Primero elija una temporada (opción 1).")
                 continue

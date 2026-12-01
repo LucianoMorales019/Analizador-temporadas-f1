@@ -28,6 +28,7 @@ TIEMPO_ESPERA_SEGUNDOS = 10
 LIMITE_POR_PAGINA = 100
 PAUSA_ENTRE_CONSULTAS = 0.3
 PRIMERA_TEMPORADA = 1950
+PRIMERA_TEMPORADA_CON_SPRINTS = 2021
 
 CARPETA_CACHE = Path("data/cache")
 VIGENCIA_TEMPORADA_EN_CURSO = timedelta(hours=12)
@@ -64,6 +65,18 @@ def obtener_campeonato_constructores(temporada: int) -> dict:
 def obtener_resultados(temporada: int) -> dict:
     """Devuelve los resultados de todas las carreras de una temporada."""
     return _obtener_con_cache(temporada, "results")
+
+
+def obtener_sprints(temporada: int) -> dict:
+    """Devuelve los resultados de las carreras sprint (existen desde 2021).
+
+    Para temporadas anteriores no consulta la API: devuelve una respuesta
+    vacía con la misma forma que las demás.
+    """
+    validar_temporada(temporada)
+    if temporada < PRIMERA_TEMPORADA_CON_SPRINTS:
+        return {"paginas": []}
+    return _obtener_con_cache(temporada, "sprint")
 
 
 def _obtener_con_cache(temporada: int, recurso: str) -> dict:
