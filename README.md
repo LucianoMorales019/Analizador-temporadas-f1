@@ -3,7 +3,8 @@
 Programa de consola en Python que descarga datos reales de Fórmula 1 y
 analiza una temporada completa: campeonatos, resultados por carrera,
 evolución de puntos, duelos entre compañeros de equipo, posiciones
-ganadas y estadísticas por piloto. Genera gráficos de la temporada.
+ganadas y estadísticas por piloto. Genera gráficos y un reporte completo
+de la temporada en Markdown.
 
 Trabajo Final de **Programación 1** – Ciencia de Datos (ISTEA), 2026.
 
@@ -20,7 +21,7 @@ Trabajo Final de **Programación 1** – Ciencia de Datos (ISTEA), 2026.
 | Posiciones ganadas | Puestos ganados entre largada y llegada: total, promedio y mejor remontada | ✅ |
 | Estadísticas de un piloto | Victorias, podios, abandonos, mediana y desvío del puesto de llegada | ✅ |
 | Gráficos | Evolución de puntos, duelos y largada vs. llegada (PNG) | ✅ |
-| Reporte de temporada | Todo lo anterior en un archivo Markdown con conclusiones | 🔜 |
+| Reporte de temporada | Todo lo anterior en un archivo Markdown con conclusiones | ✅ |
 
 ## Instalación
 
@@ -49,6 +50,9 @@ Primero se elige una temporada (opción 1) y después la consulta. La
 primera consulta de una temporada descarga los datos de internet; las
 siguientes los leen de la caché local y son instantáneas.
 
+Para obtener todo de una vez: opción 1 → año → opción 10. Se genera
+`reportes/reporte_<año>.md` con sus gráficos en `graficos/`.
+
 ## Estructura del proyecto
 
 ```
@@ -58,7 +62,8 @@ analizador-temporadas-f1/
 │   ├── api.py           # Consultas a la API, paginación y caché
 │   ├── procesamiento.py # Respuestas JSON → tablas de pandas
 │   ├── analisis.py      # Métricas: acumulados, duelos, posiciones
-│   └── graficos.py      # Figuras de matplotlib (devuelven la figura)
+│   ├── graficos.py      # Figuras de matplotlib (devuelven la figura)
+│   └── reportes.py      # Reporte de temporada en Markdown
 ├── data/cache/          # Respuestas guardadas (se generan solas)
 ├── graficos/            # Gráficos PNG generados
 ├── reportes/            # Reportes generados
@@ -109,7 +114,7 @@ User-Agent propio, pausa entre consultas y caché local.
 |---|---|
 | requests | Consultas HTTP a la API |
 | pandas | Tablas, filtros y cálculos |
-| tabulate | Tablas legibles en la terminal |
+| tabulate | Tablas en la terminal y en el reporte Markdown |
 | matplotlib | Gráficos PNG |
 
 ## Próximos pasos

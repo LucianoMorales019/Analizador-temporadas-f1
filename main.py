@@ -8,7 +8,7 @@ import logging
 
 from tabulate import tabulate
 
-from f1 import analisis, api, graficos, procesamiento
+from f1 import analisis, api, graficos, procesamiento, reportes
 
 logging.basicConfig(
     filename="analizador_f1.log",
@@ -33,6 +33,7 @@ OPCIONES_MENU = {
     "7": "Posiciones ganadas en carrera",
     "8": "Estadísticas de un piloto",
     "9": "Generar gráficos (PNG)",
+    "10": "Generar reporte de temporada (Markdown)",
     "0": "Salir",
 }
 
@@ -230,6 +231,35 @@ def ver_graficos(temporada: int) -> None:
     print(analisis.interpretar_correlacion(analizado["correlacion"]))
 
 
+def ver_reporte(temporada: int) -> None:
+    """Genera el reporte Markdown completo de la temporada."""
+    resultados = cargar_resultados(temporada)
+    pilotos = procesamiento.tabla_campeonato_pilotos(
+        api.obtener_campeonato_pilotos(temporada))
+    if resultados.empty or pilotos.empty:
+        print("[Aviso] La temporada todavía no tiene resultados.")
+        return
+
+    analizado = analizar_temporada(temporada, resultados)
+    datos = {
+        "pilotos": pilotos,
+        "constructores": procesamiento.tabla_campeonato_constructores(
+            api.obtener_campeonato_constructores(temporada)),
+        "duelos": analizado["duelos"],
+        "posiciones": analizado["posiciones"],
+        "ronda_lider": analisis.ronda_liderazgo_definitivo(
+            analizado["acumulados"]),
+        "rondas": int(resultados["ronda"].max()),
+        "interpretacion": analisis.interpretar_correlacion(
+            analizado["correlacion"]),
+        "graficos": guardar_graficos(temporada, resultados, analizado),
+    }
+    ruta = reportes.guardar_reporte(
+        reportes.armar_reporte(temporada, datos), temporada)
+    logging.info(f"Reporte guardado: {ruta}")
+    print(f"\n[Éxito] Reporte guardado en {ruta}")
+
+
 ACCIONES = {
     "2": ver_campeonato_pilotos,
     "3": ver_campeonato_constructores,
@@ -239,6 +269,7 @@ ACCIONES = {
     "7": ver_posiciones_ganadas,
     "8": ver_estadisticas_piloto,
     "9": ver_graficos,
+    "10": ver_reporte,
 }
 
 
