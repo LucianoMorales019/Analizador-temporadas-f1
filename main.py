@@ -24,6 +24,7 @@ OPCIONES_MENU = {
     "1": "Elegir temporada",
     "2": "Campeonato de pilotos",
     "3": "Campeonato de constructores",
+    "4": "Resultados de una carrera",
     "0": "Salir",
 }
 
@@ -85,11 +86,34 @@ def ver_campeonato_constructores(temporada: int) -> None:
     mostrar_tabla(tabla, f"Campeonato de constructores {temporada}")
 
 
+def ver_resultados_carrera(temporada: int) -> None:
+    """Lista las carreras de la temporada y muestra la que elija el usuario."""
+    resultados = procesamiento.tabla_resultados(
+        api.obtener_resultados(temporada)
+    )
+    if resultados.empty:
+        print("[Aviso] La temporada todavía no tiene resultados.")
+        return
+
+    carreras = resultados[["ronda", "carrera"]].drop_duplicates()
+    mostrar_tabla(carreras, f"Carreras {temporada}")
+
+    texto = input("Ingrese el número de ronda: ").strip()
+    if not texto.isdigit() or int(texto) not in carreras["ronda"].values:
+        print("[Error] Ronda inexistente.")
+        return
+
+    carrera = resultados[resultados["ronda"] == int(texto)]
+    columnas = ["llegada", "piloto", "equipo", "largada", "puntos", "estado"]
+    mostrar_tabla(carrera[columnas], carrera["carrera"].iloc[0])
+
+
 def ejecutar_opcion(opcion: str, temporada: int) -> None:
     """Ejecuta una opción de consulta, manejando los errores de la API."""
     acciones = {
         "2": ver_campeonato_pilotos,
         "3": ver_campeonato_constructores,
+        "4": ver_resultados_carrera,
     }
     try:
         acciones[opcion](temporada)
@@ -114,7 +138,7 @@ def main() -> None:
             nueva_temporada = pedir_temporada()
             if nueva_temporada is not None:
                 temporada = nueva_temporada
-        elif opcion in ("2", "3"):
+        elif opcion in ("2", "3", "4"):
             if temporada is None:
                 print("[Error] Primero elija una temporada (opción 1).")
                 continue

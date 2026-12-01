@@ -61,6 +61,11 @@ def obtener_campeonato_constructores(temporada: int) -> dict:
     return _obtener_con_cache(temporada, "constructorStandings")
 
 
+def obtener_resultados(temporada: int) -> dict:
+    """Devuelve los resultados de todas las carreras de una temporada."""
+    return _obtener_con_cache(temporada, "results")
+
+
 def _obtener_con_cache(temporada: int, recurso: str) -> dict:
     """Busca el recurso en la caché y, si no está vigente, lo descarga.
 

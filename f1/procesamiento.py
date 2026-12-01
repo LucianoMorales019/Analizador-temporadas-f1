@@ -45,6 +45,40 @@ def tabla_campeonato_constructores(datos: dict) -> pd.DataFrame:
     )
 
 
+def tabla_resultados(datos: dict) -> pd.DataFrame:
+    """Arma los resultados de la temporada: una fila por piloto y carrera.
+
+    Una misma carrera puede quedar repartida entre dos páginas de la API;
+    como cada fila es un resultado individual, alcanza con recorrerlas
+    todas en orden.
+    """
+    filas = []
+    for pagina in datos["paginas"]:
+        for carrera in pagina["RaceTable"]["Races"]:
+            for resultado in carrera["Results"]:
+                filas.append(_fila_resultado(carrera, resultado))
+    return _convertir_numeros(
+        pd.DataFrame(filas), ["ronda", "largada", "llegada", "puntos"]
+    )
+
+
+def _fila_resultado(carrera: dict, resultado: dict) -> dict:
+    """Extrae los campos de interés de un resultado individual."""
+    piloto = resultado["Driver"]
+    return {
+        "ronda": carrera["round"],
+        "carrera": carrera["raceName"],
+        "fecha": carrera["date"],
+        "piloto": f"{piloto['givenName']} {piloto['familyName']}",
+        "codigo": piloto.get("code", ""),
+        "equipo": resultado["Constructor"]["name"],
+        "largada": resultado["grid"],
+        "llegada": resultado["position"],
+        "puntos": resultado["points"],
+        "estado": resultado["status"],
+    }
+
+
 def _lista_clasificacion(datos: dict, clave: str) -> list:
     """Devuelve la lista de clasificados de una respuesta de campeonato.
 
