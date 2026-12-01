@@ -53,6 +53,22 @@ siguientes los leen de la caché local y son instantáneas.
 Para obtener todo de una vez: opción 1 → año → opción 10. Se genera
 `reportes/reporte_<año>.md` con sus gráficos en `graficos/`.
 
+## Ejemplo: temporada 2024
+
+![Puntos acumulados por ronda](graficos/2024_evolucion.png)
+
+![Duelo entre compañeros](graficos/2024_duelos.png)
+
+![Largada contra llegada](graficos/2024_largada_llegada.png)
+
+Reporte completo: [reportes/reporte_2024.md](reportes/reporte_2024.md)
+
+### Conclusiones
+
+1. [Completar: desde qué ronda lideró el campeón y con cuánta ventaja]
+2. [Completar: el duelo entre compañeros más desparejo]
+3. [Completar: valor de la correlación largada–llegada y qué significa]
+
 ## Estructura del proyecto
 
 ```
@@ -64,9 +80,11 @@ analizador-temporadas-f1/
 │   ├── analisis.py      # Métricas: acumulados, duelos, posiciones
 │   ├── graficos.py      # Figuras de matplotlib (devuelven la figura)
 │   └── reportes.py      # Reporte de temporada en Markdown
+├── tests/               # Pruebas automáticas con pytest
 ├── data/cache/          # Respuestas guardadas (se generan solas)
 ├── graficos/            # Gráficos PNG generados
 ├── reportes/            # Reportes generados
+├── pytest.ini
 └── requirements.txt
 ```
 
@@ -108,6 +126,18 @@ User-Agent propio, pausa entre consultas y caché local.
   de llegada. Se calcula como la correlación entre los rankings, y no
   exige que la relación sea lineal.
 
+## Pruebas automáticas
+
+```bash
+pytest
+```
+
+Las 15 pruebas usan respuestas falsas de la API con valores calculados a
+mano, así que corren sin internet. Verifican la conversión de datos, cada
+métrica del análisis (incluidos los casos de abandonos y largadas desde
+boxes), que la caché evite consultas repetidas y que una API lenta
+se reintente.
+
 ## Librerías externas
 
 | Librería | Uso |
@@ -116,6 +146,7 @@ User-Agent propio, pausa entre consultas y caché local.
 | pandas | Tablas, filtros y cálculos |
 | tabulate | Tablas en la terminal y en el reporte Markdown |
 | matplotlib | Gráficos PNG |
+| pytest | Pruebas automáticas |
 
 ## Próximos pasos
 

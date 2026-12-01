@@ -5,6 +5,7 @@ venv/
 # Archivos que genera Python
 __pycache__/
 *.pyc
+.pytest_cache/
 
 # Caché de la API: se regenera sola al ejecutar el programa
 data/cache/*.json
