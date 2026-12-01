@@ -12,6 +12,8 @@ Decisiones de diseño:
       por lo que se piden páginas hasta completar el total.
     - Pausa entre consultas para respetar el límite de la API
       (4 consultas por segundo).
+    - Reintentos: si la API tarda o la conexión se corta, se vuelve a
+      intentar hasta 3 veces, esperando un poco más cada vez.
 """
 
 import json
@@ -24,7 +26,9 @@ import requests
 
 URL_BASE = "https://api.jolpi.ca/ergast/f1"
 USER_AGENT = "AnalizadorTemporadasF1/0.1 (proyecto educativo)"
-TIEMPO_ESPERA_SEGUNDOS = 10
+TIEMPO_ESPERA_SEGUNDOS = 30
+INTENTOS = 3
+ESPERA_ENTRE_INTENTOS = 2
 LIMITE_POR_PAGINA = 100
 PAUSA_ENTRE_CONSULTAS = 0.3
 PRIMERA_TEMPORADA = 1950
@@ -147,23 +151,33 @@ def _consultar(temporada: int, recurso: str, desplazamiento: int) -> dict:
 
 
 def _hacer_peticion(url: str, parametros: dict) -> requests.Response:
-    """Envía la petición HTTP a la API.
+    """Envía la petición HTTP a la API, con reintentos si falla la red.
 
     Raises:
-        ErrorAPI: si no hay conexión o se agota el tiempo de espera.
+        ErrorAPI: si después de todos los intentos la API no respondió.
     """
-    try:
-        return requests.get(
-            url,
-            params=parametros,
-            headers={"User-Agent": USER_AGENT},
-            timeout=TIEMPO_ESPERA_SEGUNDOS,
-        )
-    except requests.exceptions.RequestException as error:
-        logging.error(f"Sin conexión con la API: {error}")
-        raise ErrorAPI(
-            "No se pudo conectar con la API. Revise su conexión."
-        ) from error
+    for intento in range(1, INTENTOS + 1):
+        try:
+            return requests.get(
+                url,
+                params=parametros,
+                headers={"User-Agent": USER_AGENT},
+                timeout=TIEMPO_ESPERA_SEGUNDOS,
+            )
+        except (requests.exceptions.Timeout,
+                requests.exceptions.ConnectionError) as error:
+            logging.warning(
+                f"Intento {intento} de {INTENTOS} fallido: {error}")
+            ultimo_error = error
+            if intento < INTENTOS:
+                time.sleep(ESPERA_ENTRE_INTENTOS * intento)
+
+    logging.error(f"Sin respuesta de la API tras {INTENTOS} intentos.")
+    if isinstance(ultimo_error, requests.exceptions.Timeout):
+        mensaje = "La API tardó demasiado en responder. Reintente en un rato."
+    else:
+        mensaje = "No se pudo conectar con la API. Revise su conexión."
+    raise ErrorAPI(mensaje) from ultimo_error
 
 
 def _leer_respuesta(respuesta: requests.Response, url: str) -> dict:

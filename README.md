@@ -76,6 +76,8 @@ User-Agent propio, pausa entre consultas y caché local.
 - **Caché en disco:** los datos de una temporada terminada no cambian,
   así que se descargan una sola vez. La temporada en curso se renueva
   cada 12 horas.
+- **Reintentos:** si la API tarda más de 30 segundos o se corta la
+  conexión, se reintenta hasta 3 veces antes de mostrar el error.
 - **Una sola puerta a internet:** solo `f1/api.py` se conecta a la red,
   así que el resto del programa se puede probar sin conexión.
 - **Errores controlados:** sin conexión, límite de consultas, temporada
