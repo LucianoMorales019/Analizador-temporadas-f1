@@ -30,12 +30,13 @@ def armar_reporte(temporada: int, datos: dict) -> str:
     pilotos = datos["pilotos"]
     campeon = pilotos.iloc[0]
     graficos = datos["graficos"]
+    en_curso = temporada == date.today().year
 
     secciones = [
         f"# Temporada {temporada} de Fórmula 1",
         f"Reporte generado el {date.today():%d/%m/%Y} por el Analizador de "
         "Temporadas de F1. Datos: API Jolpica-F1.",
-        "## Campeón",
+        "## Líder del campeonato" if en_curso else "## Campeón",
         f"**{campeon['piloto']}** ({campeon['equipo']}) con "
         f"{campeon['puntos']:g} puntos y {campeon['victorias']} victorias.",
         "## Conclusiones",
@@ -43,7 +44,7 @@ def armar_reporte(temporada: int, datos: dict) -> str:
         "## Campeonato de pilotos",
         _tabla_markdown(pilotos[COLUMNAS_PILOTOS].head(FILAS_POR_TABLA)),
         "## Campeonato de constructores",
-        _tabla_markdown(datos["constructores"][COLUMNAS_CONSTRUCTORES]),
+        _tabla_constructores(datos["constructores"]),
         "## Evolución de puntos",
         _imagen(graficos["evolucion"], "Puntos acumulados por ronda"),
         "## Duelo entre compañeros",
@@ -69,6 +70,17 @@ def _tabla_markdown(tabla: pd.DataFrame) -> str:
     """Convierte un DataFrame en una tabla Markdown."""
     return tabulate(tabla, headers="keys", tablefmt="github",
                     showindex=False)
+
+
+def _tabla_constructores(constructores: pd.DataFrame) -> str:
+    """Tabla de constructores, o un aviso si la temporada no la tiene.
+
+    El campeonato de constructores empezó en 1958: antes la API lo
+    devuelve vacío.
+    """
+    if constructores.empty:
+        return "No hubo campeonato de constructores (empezó en 1958)."
+    return _tabla_markdown(constructores[COLUMNAS_CONSTRUCTORES])
 
 
 def _lista_numerada(frases: list) -> str:

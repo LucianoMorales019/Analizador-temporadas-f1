@@ -100,8 +100,8 @@ analizador-temporadas-f1/
 
 [Jolpica-F1](https://github.com/jolpica/jolpica-f1): API abierta y
 gratuita, sucesora de Ergast, con datos desde 1950. No requiere clave.
-Se respetan sus [términos de uso](https://github.com/jolpica/jolpica-f1/blob/main/TERMS.md):
-User-Agent propio, pausa entre consultas y caché local.
+Se respetan sus pautas de uso: User-Agent propio, pausa entre consultas
+y caché local.
 
 ## Decisiones técnicas
 
@@ -113,7 +113,9 @@ User-Agent propio, pausa entre consultas y caché local.
 - **Una sola puerta a internet:** solo `f1/api.py` se conecta a la red,
   así que el resto del programa se puede probar sin conexión.
 - **Errores controlados:** sin conexión, límite de consultas, temporada
-  fuera de rango u opción inválida muestran un mensaje y vuelven al menú.
+  fuera de rango, opción inválida o un archivo que no se puede guardar
+  muestran un mensaje y vuelven al menú. Si un archivo de caché quedó
+  dañado, se vuelve a descargar.
 - **Gráficos reutilizables:** cada función de `graficos.py` devuelve la
   figura en lugar de guardarla; quien la llama decide si la guarda como
   PNG o la muestra en otra interfaz.
@@ -134,7 +136,8 @@ User-Agent propio, pausa entre consultas y caché local.
   de llegada. Se calcula como la correlación entre los rankings, y no
   exige que la relación sea lineal.
 - **Conclusiones automáticas:** el reporte redacta las conclusiones con
-  los datos. El duelo más desparejo y la mayor remontada solo consideran
+  los datos. El campeón se toma del campeonato oficial, porque hasta 1990
+  el que más sumó no siempre fue campeón (por ejemplo, en 1988). El duelo más desparejo y la mayor remontada solo consideran
   pilotos con al menos 5 carreras, para que un 2 a 0 no le gane a un 15
   a 0.
 
@@ -144,11 +147,12 @@ User-Agent propio, pausa entre consultas y caché local.
 pytest
 ```
 
-Las 17 pruebas usan respuestas falsas de la API con valores calculados a
+Las 20 pruebas usan respuestas falsas de la API con valores calculados a
 mano, así que corren sin internet. Verifican la conversión de datos, cada
 métrica del análisis (incluidos los casos de abandonos y largadas desde
-boxes), que la caché evite consultas repetidas y que una API lenta
-se reintente.
+boxes), que la caché evite consultas repetidas o se vuelva a
+descargar si está dañada, que una API lenta se reintente y que el reporte
+funcione en años sin campeonato de constructores.
 
 ## Librerías externas
 

@@ -19,7 +19,6 @@ logging.basicConfig(
 )
 
 INICIO_CAMPEONATO_CONSTRUCTORES = 1958
-FIN_PUNTAJES_DESCARTADOS = 1990
 PILOTOS_EN_EVOLUCION = 5
 PILOTOS_EN_RANKING = 10
 
@@ -140,7 +139,7 @@ def ver_evolucion_puntos(temporada: int) -> None:
     ronda = analisis.ronda_liderazgo_definitivo(acumulados)
     print(f"{acumulados.columns[0]} lideró sin interrupción desde la "
           f"ronda {ronda}.")
-    if temporada <= FIN_PUNTAJES_DESCARTADOS:
+    if temporada <= analisis.ULTIMA_TEMPORADA_CON_DESCARTES:
         print("[Aviso] Hasta 1990 no se sumaban todos los resultados: "
               "los totales pueden superar los oficiales.")
 
@@ -249,8 +248,7 @@ def ver_reporte(temporada: int) -> None:
         "duelos": analizado["duelos"],
         "posiciones": analizado["posiciones"],
         "conclusiones": analisis.conclusiones_temporada(
-            analizado["acumulados"], analizado["duelos"],
-            analizado["posiciones"], analizado["correlacion"]),
+            temporada, pilotos, analizado),
         "graficos": guardar_graficos(temporada, resultados, analizado),
     }
     ruta = reportes.guardar_reporte(
@@ -273,11 +271,19 @@ ACCIONES = {
 
 
 def ejecutar_opcion(opcion: str, temporada: int) -> None:
-    """Ejecuta una opción de consulta, manejando los errores de la API."""
+    """Ejecuta una opción de consulta, manejando los errores previsibles.
+
+    Los errores de la API y los de archivos (por ejemplo, un PNG abierto
+    en otro programa que no se puede reemplazar) muestran un mensaje y
+    el programa vuelve al menú.
+    """
     try:
         ACCIONES[opcion](temporada)
     except api.ErrorAPI as error:
         print(f"[Error] {error}")
+    except OSError as error:
+        logging.error(f"Error de archivo: {error}")
+        print(f"[Error] No se pudo leer o guardar un archivo: {error}")
 
 
 def main() -> None:
@@ -308,4 +314,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except KeyboardInterrupt:
+        print("\nPrograma interrumpido. ¡Hasta la próxima!")

@@ -1,5 +1,7 @@
 """Pruebas de las métricas, con resultados calculados a mano."""
 
+import pandas as pd
+
 from f1 import analisis, procesamiento
 from tests.datos_prueba import CARRERAS, SPRINTS, respuesta
 
@@ -60,9 +62,33 @@ def test_duelo_mas_desparejo():
 
 def test_conclusiones_mencionan_al_campeon_y_su_ventaja():
     acumulados = analisis.puntos_acumulados(RESULTADOS, SPRINTS_TABLA)
-    conclusiones = analisis.conclusiones_temporada(
-        acumulados, analisis.duelos_companeros(RESULTADOS),
-        analisis.posiciones_ganadas(RESULTADOS), 0.5)
-    # Ana 75, Caro 66 → 9 puntos de ventaja.
+    analizado = {
+        "acumulados": acumulados,
+        "duelos": analisis.duelos_companeros(RESULTADOS),
+        "posiciones": analisis.posiciones_ganadas(RESULTADOS),
+        "correlacion": 0.5,
+    }
+    pilotos = pd.DataFrame({"piloto": ["Ana Alfa", "Caro Gama"],
+                            "puntos": [75, 66]})
+    conclusiones = analisis.conclusiones_temporada(2023, pilotos, analizado)
+    # Ana 75, Caro 66 → 9 puntos de ventaja; lidera desde la ronda 3.
     assert conclusiones[0].startswith("Ana Alfa ganó el campeonato con 75")
     assert "9 más que Caro Gama" in conclusiones[0]
+    assert "desde la ronda 3" in conclusiones[0]
+
+
+def test_conclusiones_usan_el_campeon_oficial():
+    # Con descartes (hasta 1990) el que más sumó puede no ser el campeón:
+    # la conclusión tiene que nombrar al campeón oficial.
+    acumulados = analisis.puntos_acumulados(RESULTADOS, SPRINTS_TABLA)
+    analizado = {
+        "acumulados": acumulados,
+        "duelos": analisis.duelos_companeros(RESULTADOS),
+        "posiciones": analisis.posiciones_ganadas(RESULTADOS),
+        "correlacion": 0.5,
+    }
+    pilotos = pd.DataFrame({"piloto": ["Caro Gama", "Ana Alfa"],
+                            "puntos": [60, 58]})
+    conclusiones = analisis.conclusiones_temporada(1988, pilotos, analizado)
+    assert conclusiones[0].startswith("Caro Gama ganó el campeonato")
+    assert "ronda" not in conclusiones[0]

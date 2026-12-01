@@ -94,9 +94,9 @@ def _obtener_con_cache(temporada: int, recurso: str) -> dict:
     ruta = CARPETA_CACHE / f"{temporada}_{recurso}.json"
 
     if _cache_vigente(ruta, temporada):
-        logging.info(f"Caché usada: {ruta}")
-        with open(ruta, encoding="utf-8") as archivo:
-            return json.load(archivo)
+        datos = _leer_cache(ruta)
+        if datos is not None:
+            return datos
 
     datos = {"paginas": _descargar_todas_las_paginas(temporada, recurso)}
     _guardar_cache(ruta, datos)
@@ -111,6 +111,22 @@ def _cache_vigente(ruta: Path, temporada: int) -> bool:
         return True
     modificado = datetime.fromtimestamp(ruta.stat().st_mtime)
     return datetime.now() - modificado < VIGENCIA_TEMPORADA_EN_CURSO
+
+
+def _leer_cache(ruta: Path) -> dict | None:
+    """Lee un archivo de caché; devuelve None si está dañado.
+
+    Un archivo puede quedar cortado si el programa se cerró mientras lo
+    guardaba. En ese caso se ignora y los datos se vuelven a descargar.
+    """
+    try:
+        with open(ruta, encoding="utf-8") as archivo:
+            datos = json.load(archivo)
+    except json.JSONDecodeError:
+        logging.warning(f"Caché dañada, se descarga de nuevo: {ruta}")
+        return None
+    logging.info(f"Caché usada: {ruta}")
+    return datos
 
 
 def _guardar_cache(ruta: Path, datos: dict) -> None:

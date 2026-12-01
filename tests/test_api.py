@@ -43,9 +43,12 @@ def test_reintenta_si_la_api_tarda(tmp_path, monkeypatch):
     intentos = []
 
     class Respuesta:
+        """Respuesta falsa que imita a la de requests."""
+
         status_code = 200
 
         def json(self):
+            """Devuelve una respuesta vacía con la forma de la API."""
             return {"MRData": {"total": "0", "RaceTable": {"Races": []}}}
 
     def lenta_y_despues_responde(*args, **kwargs):
@@ -57,3 +60,11 @@ def test_reintenta_si_la_api_tarda(tmp_path, monkeypatch):
     monkeypatch.setattr(api.requests, "get", lenta_y_despues_responde)
     api.obtener_resultados(2010)
     assert len(intentos) == 3
+
+
+def test_cache_danada_se_vuelve_a_descargar(tmp_path, monkeypatch):
+    monkeypatch.setattr(api, "CARPETA_CACHE", tmp_path)
+    (tmp_path / "2010_results.json").write_text('{"paginas": [')
+    descargado = {"total": "0", "RaceTable": {"Races": []}}
+    monkeypatch.setattr(api, "_consultar", lambda *args: descargado)
+    assert api.obtener_resultados(2010) == {"paginas": [descargado]}

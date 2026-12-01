@@ -5,9 +5,12 @@ tablas o resúmenes: puntos acumulados, duelos entre compañeros de equipo,
 posiciones ganadas en carrera y estadísticas descriptivas por piloto.
 """
 
+from datetime import date
+
 import pandas as pd
 
 MINIMO_CARRERAS = 5
+ULTIMA_TEMPORADA_CON_DESCARTES = 1990
 
 
 def puntos_acumulados(resultados: pd.DataFrame,
@@ -31,14 +34,16 @@ def puntos_acumulados(resultados: pd.DataFrame,
     return acumulados[orden]
 
 
-def ronda_liderazgo_definitivo(acumulados: pd.DataFrame) -> int:
+def ronda_liderazgo_definitivo(acumulados: pd.DataFrame,
+                               lider_final: str | None = None) -> int:
     """Devuelve desde qué ronda el líder final ya no perdió la punta.
 
-    Recibe la tabla de puntos_acumulados(), cuya primera columna es el
-    piloto con más puntos al final. Un empate en la punta cuenta como
-    liderazgo.
+    Recibe la tabla de puntos_acumulados(). Si no se indica el líder, se
+    toma la primera columna (el piloto con más puntos al final). Un
+    empate en la punta cuenta como liderazgo.
     """
-    lider_final = acumulados.columns[0]
+    if lider_final not in acumulados.columns:
+        lider_final = acumulados.columns[0]
     lider_por_ronda = acumulados.idxmax(axis=1)
     rondas_sin_liderar = lider_por_ronda[lider_por_ronda != lider_final].index
 
@@ -194,18 +199,21 @@ def mayor_remontada(posiciones: pd.DataFrame,
             "mejor": int(fila["mejor"])}
 
 
-def conclusiones_temporada(acumulados: pd.DataFrame, duelos: pd.DataFrame,
-                           posiciones: pd.DataFrame,
-                           correlacion: float) -> list:
-    """Redacta las conclusiones principales de la temporada con sus datos."""
-    lider, segundo = acumulados.columns[0], acumulados.columns[1]
-    puntos = acumulados.iloc[-1]
-    conclusiones = [
-        f"{lider} ganó el campeonato con {puntos[lider]:g} puntos, "
-        f"{puntos[lider] - puntos[segundo]:g} más que {segundo}, y lideró "
-        f"sin interrupción desde la ronda "
-        f"{ronda_liderazgo_definitivo(acumulados)} de {len(acumulados)}."
-    ]
+def conclusiones_temporada(temporada: int, pilotos: pd.DataFrame,
+                           analizado: dict) -> list:
+    """Redacta las conclusiones principales de la temporada con sus datos.
+
+    Args:
+        temporada: año analizado.
+        pilotos: campeonato oficial de pilotos, ordenado por posición.
+        analizado: diccionario con "acumulados", "duelos", "posiciones"
+            y "correlacion", ya calculados.
+    """
+    conclusiones = [_conclusion_campeon(temporada, pilotos,
+                                        analizado["acumulados"])]
+    duelos = analizado["duelos"]
+    posiciones = analizado["posiciones"]
+    correlacion = analizado["correlacion"]
 
     duelo = duelo_mas_desparejo(duelos)
     if duelo:
@@ -224,6 +232,27 @@ def conclusiones_temporada(acumulados: pd.DataFrame, duelos: pd.DataFrame,
 
     conclusiones.append(interpretar_correlacion(correlacion))
     return conclusiones
+
+
+def _conclusion_campeon(temporada: int, pilotos: pd.DataFrame,
+                        acumulados: pd.DataFrame) -> str:
+    """Redacta la conclusión sobre el campeón con los puntos oficiales.
+
+    Usa el campeonato oficial y no la suma de resultados, porque hasta
+    1990 no contaban todos los resultados y el que más sumó no siempre
+    fue campeón. Si la temporada está en curso, habla del líder.
+    """
+    lider, segundo = pilotos.iloc[0], pilotos.iloc[1]
+    verbo = "lidera" if temporada == date.today().year else "ganó"
+    frase = (f"{lider['piloto']} {verbo} el campeonato con "
+             f"{lider['puntos']:g} puntos, "
+             f"{lider['puntos'] - segundo['puntos']:g} más que "
+             f"{segundo['piloto']}")
+    if temporada > ULTIMA_TEMPORADA_CON_DESCARTES:
+        ronda = ronda_liderazgo_definitivo(acumulados, lider["piloto"])
+        frase += (f", y estuvo al frente sin interrupción desde la ronda "
+                  f"{ronda} de {len(acumulados)}")
+    return frase + "."
 
 
 def _decimal(numero: float) -> str:

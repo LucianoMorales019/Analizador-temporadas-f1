@@ -8,7 +8,7 @@ Reporte generado el 01/12/2026 por el Analizador de Temporadas de F1. Datos: API
 
 ## Conclusiones
 
-1. Max Verstappen ganó el campeonato con 575 puntos, 290 más que Sergio Pérez, y lideró sin interrupción desde la ronda 1 de 22.
+1. Max Verstappen ganó el campeonato con 575 puntos, 290 más que Sergio Pérez, y estuvo al frente sin interrupción desde la ronda 1 de 22.
 2. El duelo más desparejo fue el de Williams: Alexander Albon terminó delante de Logan Sargeant en 15 de las 15 carreras que ambos terminaron.
 3. Sergio Pérez fue quien más puestos ganó por carrera: 5,20 en promedio, con una remontada máxima de 15 puestos.
 4. La correlación entre el puesto de largada y el de llegada fue de 0,68 (moderada). Un 1 significaría que todos terminan en el mismo orden en que largan y un 0, que no hay relación; con este valor, en general quien larga adelante termina adelante, pero hay bastantes remontadas y caídas.
