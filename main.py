@@ -8,7 +8,7 @@ import logging
 
 from tabulate import tabulate
 
-from f1 import analisis, api, procesamiento
+from f1 import analisis, api, graficos, procesamiento
 
 logging.basicConfig(
     filename="analizador_f1.log",
@@ -32,6 +32,7 @@ OPCIONES_MENU = {
     "6": "Duelo entre compañeros",
     "7": "Posiciones ganadas en carrera",
     "8": "Estadísticas de un piloto",
+    "9": "Generar gráficos (PNG)",
     "0": "Salir",
 }
 
@@ -187,6 +188,48 @@ def ver_estadisticas_piloto(temporada: int) -> None:
                   encabezados=["Medida", "Valor"])
 
 
+def analizar_temporada(temporada: int, resultados) -> dict:
+    """Calcula las métricas que usan los gráficos y el reporte."""
+    sprints = procesamiento.tabla_sprints(api.obtener_sprints(temporada))
+    return {
+        "acumulados": analisis.puntos_acumulados(resultados, sprints),
+        "duelos": analisis.duelos_companeros(resultados),
+        "posiciones": analisis.posiciones_ganadas(resultados),
+        "correlacion": analisis.correlacion_largada_llegada(resultados),
+    }
+
+
+def guardar_graficos(temporada: int, resultados, analizado: dict) -> dict:
+    """Crea los tres gráficos, los guarda como PNG y devuelve sus rutas."""
+    figuras = {
+        "evolucion": graficos.grafico_evolucion_puntos(
+            analizado["acumulados"], temporada),
+        "duelos": graficos.grafico_duelos(analizado["duelos"], temporada),
+        "largada_llegada": graficos.grafico_largada_llegada(
+            resultados, temporada, analizado["correlacion"]),
+    }
+    rutas = {}
+    for nombre, figura in figuras.items():
+        rutas[nombre] = graficos.guardar_grafico(
+            figura, f"{temporada}_{nombre}.png")
+        logging.info(f"Gráfico guardado: {rutas[nombre]}")
+    return rutas
+
+
+def ver_graficos(temporada: int) -> None:
+    """Genera los gráficos de la temporada y muestra dónde quedaron."""
+    resultados = cargar_resultados(temporada)
+    if resultados.empty:
+        print("[Aviso] La temporada todavía no tiene resultados.")
+        return
+    analizado = analizar_temporada(temporada, resultados)
+    rutas = guardar_graficos(temporada, resultados, analizado)
+    print("\n[Éxito] Gráficos guardados:")
+    for ruta in rutas.values():
+        print(f"  - {ruta}")
+    print(analisis.interpretar_correlacion(analizado["correlacion"]))
+
+
 ACCIONES = {
     "2": ver_campeonato_pilotos,
     "3": ver_campeonato_constructores,
@@ -195,6 +238,7 @@ ACCIONES = {
     "6": ver_duelos,
     "7": ver_posiciones_ganadas,
     "8": ver_estadisticas_piloto,
+    "9": ver_graficos,
 }
 
 

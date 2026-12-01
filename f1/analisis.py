@@ -119,3 +119,32 @@ def estadisticas_piloto(resultados: pd.DataFrame, piloto: str) -> dict:
         resumen["mejor llegada"] = int(llegadas.min())
         resumen["peor llegada"] = int(llegadas.max())
     return resumen
+
+
+def correlacion_largada_llegada(resultados: pd.DataFrame) -> float:
+    """Mide cuánto se parece el orden de largada al orden de llegada.
+
+    Usa la correlación de Spearman: se reemplaza cada valor por su
+    posición en el ranking y se calcula la correlación de Pearson entre
+    esos rankings. Va de -1 a 1; cerca de 1 significa que quien larga
+    adelante suele terminar adelante. Usa las mismas carreras válidas
+    que posiciones_ganadas().
+    """
+    validas = resultados[
+        resultados["clasificado"] & (resultados["largada"] > 0)
+    ]
+    rango_largada = validas["largada"].rank()
+    rango_llegada = validas["llegada"].rank()
+    return round(float(rango_largada.corr(rango_llegada)), 2)
+
+
+def interpretar_correlacion(valor: float) -> str:
+    """Traduce un coeficiente de correlación a una frase en palabras."""
+    if valor >= 0.7:
+        fuerza = "fuerte"
+    elif valor >= 0.4:
+        fuerza = "moderada"
+    else:
+        fuerza = "débil"
+    return (f"Relación {fuerza} entre largada y llegada ({valor}): "
+            f"cuanto más cerca de 1, más pesa la clasificación del sábado.")

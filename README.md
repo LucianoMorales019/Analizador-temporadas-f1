@@ -3,7 +3,7 @@
 Programa de consola en Python que descarga datos reales de Fórmula 1 y
 analiza una temporada completa: campeonatos, resultados por carrera,
 evolución de puntos, duelos entre compañeros de equipo, posiciones
-ganadas y estadísticas por piloto.
+ganadas y estadísticas por piloto. Genera gráficos de la temporada.
 
 Trabajo Final de **Programación 1** – Ciencia de Datos (ISTEA), 2026.
 
@@ -19,8 +19,8 @@ Trabajo Final de **Programación 1** – Ciencia de Datos (ISTEA), 2026.
 | Duelo entre compañeros | Quién terminó delante más veces en cada equipo | ✅ |
 | Posiciones ganadas | Puestos ganados entre largada y llegada: total, promedio y mejor remontada | ✅ |
 | Estadísticas de un piloto | Victorias, podios, abandonos, mediana y desvío del puesto de llegada | ✅ |
-| Gráficos | Evolución de puntos y duelos en PNG | 🔜 |
-| Reporte de temporada | Resumen exportado a archivo | 🔜 |
+| Gráficos | Evolución de puntos, duelos y largada vs. llegada (PNG) | ✅ |
+| Reporte de temporada | Todo lo anterior en un archivo Markdown con conclusiones | 🔜 |
 
 ## Instalación
 
@@ -57,7 +57,8 @@ analizador-temporadas-f1/
 ├── f1/                  # Paquete propio
 │   ├── api.py           # Consultas a la API, paginación y caché
 │   ├── procesamiento.py # Respuestas JSON → tablas de pandas
-│   └── analisis.py      # Métricas: acumulados, duelos, posiciones
+│   ├── analisis.py      # Métricas: acumulados, duelos, posiciones
+│   └── graficos.py      # Figuras de matplotlib (devuelven la figura)
 ├── data/cache/          # Respuestas guardadas (se generan solas)
 ├── graficos/            # Gráficos PNG generados
 ├── reportes/            # Reportes generados
@@ -82,6 +83,9 @@ User-Agent propio, pausa entre consultas y caché local.
   así que el resto del programa se puede probar sin conexión.
 - **Errores controlados:** sin conexión, límite de consultas, temporada
   fuera de rango u opción inválida muestran un mensaje y vuelven al menú.
+- **Gráficos reutilizables:** cada función de `graficos.py` devuelve la
+  figura en lugar de guardarla; quien la llama decide si la guarda como
+  PNG o la muestra en otra interfaz.
 
 ## Reglas del análisis
 
@@ -95,6 +99,9 @@ User-Agent propio, pausa entre consultas y caché local.
   carreras terminadas; las largadas desde boxes (largada 0) se descartan.
 - **Mediana además del promedio:** un abandono o un mal resultado aislado
   mueve mucho el promedio; la mediana muestra el resultado típico.
+- **Correlación de Spearman:** mide si el orden de largada se parece al
+  de llegada. Se calcula como la correlación entre los rankings, y no
+  exige que la relación sea lineal.
 
 ## Librerías externas
 
@@ -103,6 +110,11 @@ User-Agent propio, pausa entre consultas y caché local.
 | requests | Consultas HTTP a la API |
 | pandas | Tablas, filtros y cálculos |
 | tabulate | Tablas legibles en la terminal |
+| matplotlib | Gráficos PNG |
+
+## Próximos pasos
+
+- Interfaz web con Streamlit que reutilice los mismos módulos.
 
 ## Autor
 
