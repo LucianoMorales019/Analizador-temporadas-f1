@@ -48,3 +48,21 @@ def test_estadisticas_de_un_piloto():
 def test_correlacion_perfecta_si_todos_terminan_donde_largan():
     iguales = RESULTADOS.assign(largada=RESULTADOS["llegada"])
     assert analisis.correlacion_largada_llegada(iguales) == 1.0
+
+
+def test_duelo_mas_desparejo():
+    duelos = analisis.duelos_companeros(RESULTADOS)
+    duelo = analisis.duelo_mas_desparejo(duelos, minimo_carreras=1)
+    # Rojo: Ana delante de Beto en las 3 carreras (3 de 3).
+    assert (duelo["ganador"], duelo["a_favor"], duelo["carreras"]) == (
+        "Ana Alfa", 3, 3)
+
+
+def test_conclusiones_mencionan_al_campeon_y_su_ventaja():
+    acumulados = analisis.puntos_acumulados(RESULTADOS, SPRINTS_TABLA)
+    conclusiones = analisis.conclusiones_temporada(
+        acumulados, analisis.duelos_companeros(RESULTADOS),
+        analisis.posiciones_ganadas(RESULTADOS), 0.5)
+    # Ana 75, Caro 66 → 9 puntos de ventaja.
+    assert conclusiones[0].startswith("Ana Alfa ganó el campeonato con 75")
+    assert "9 más que Caro Gama" in conclusiones[0]

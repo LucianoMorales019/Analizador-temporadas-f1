@@ -21,7 +21,7 @@ Trabajo Final de **Programación 1** – Ciencia de Datos (ISTEA), 2026.
 | Posiciones ganadas | Puestos ganados entre largada y llegada: total, promedio y mejor remontada | ✅ |
 | Estadísticas de un piloto | Victorias, podios, abandonos, mediana y desvío del puesto de llegada | ✅ |
 | Gráficos | Evolución de puntos, duelos y largada vs. llegada (PNG) | ✅ |
-| Reporte de temporada | Todo lo anterior en un archivo Markdown con conclusiones | ✅ |
+| Reporte de temporada | Todo lo anterior en un archivo Markdown, con conclusiones redactadas a partir de los datos | ✅ |
 
 ## Instalación
 
@@ -53,21 +53,29 @@ siguientes los leen de la caché local y son instantáneas.
 Para obtener todo de una vez: opción 1 → año → opción 10. Se genera
 `reportes/reporte_<año>.md` con sus gráficos en `graficos/`.
 
-## Ejemplo: temporada 2024
+## Ejemplo: temporada 2023
 
-![Puntos acumulados por ronda](graficos/2024_evolucion.png)
+![Puntos acumulados por ronda](graficos/2023_evolucion.png)
 
-![Duelo entre compañeros](graficos/2024_duelos.png)
+![Duelo entre compañeros](graficos/2023_duelos.png)
 
-![Largada contra llegada](graficos/2024_largada_llegada.png)
+![Largada contra llegada](graficos/2023_largada_llegada.png)
 
-Reporte completo: [reportes/reporte_2024.md](reportes/reporte_2024.md)
+Reporte completo: [reportes/reporte_2023.md](reportes/reporte_2023.md)
 
 ### Conclusiones
 
-1. [Completar: desde qué ronda lideró el campeón y con cuánta ventaja]
-2. [Completar: el duelo entre compañeros más desparejo]
-3. [Completar: valor de la correlación largada–llegada y qué significa]
+1. Max Verstappen ganó el campeonato con 575 puntos, 290 más que Sergio
+   Pérez, y lideró sin interrupción desde la primera ronda hasta la
+   última (22). En 12 de sus 22 carreras largó primero y ganó.
+2. El duelo más desparejo fue el de Williams: Alexander Albon terminó
+   delante de Logan Sargeant en las 15 carreras que ambos terminaron.
+3. Sergio Pérez fue quien más puestos ganó por carrera (5,20 en
+   promedio), con una remontada máxima de 15 puestos: largó muchas veces
+   desde atrás con un auto ganador.
+4. La correlación de Spearman entre largada y llegada fue de 0,68
+   (moderada): en general quien larga adelante termina adelante, pero hay
+   bastantes remontadas y caídas.
 
 ## Estructura del proyecto
 
@@ -125,6 +133,10 @@ User-Agent propio, pausa entre consultas y caché local.
 - **Correlación de Spearman:** mide si el orden de largada se parece al
   de llegada. Se calcula como la correlación entre los rankings, y no
   exige que la relación sea lineal.
+- **Conclusiones automáticas:** el reporte redacta las conclusiones con
+  los datos. El duelo más desparejo y la mayor remontada solo consideran
+  pilotos con al menos 5 carreras, para que un 2 a 0 no le gane a un 15
+  a 0.
 
 ## Pruebas automáticas
 
@@ -132,7 +144,7 @@ User-Agent propio, pausa entre consultas y caché local.
 pytest
 ```
 
-Las 15 pruebas usan respuestas falsas de la API con valores calculados a
+Las 17 pruebas usan respuestas falsas de la API con valores calculados a
 mano, así que corren sin internet. Verifican la conversión de datos, cada
 métrica del análisis (incluidos los casos de abandonos y largadas desde
 boxes), que la caché evite consultas repetidas y que una API lenta

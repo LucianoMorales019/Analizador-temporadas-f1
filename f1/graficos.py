@@ -93,40 +93,69 @@ def grafico_duelos(duelos: pd.DataFrame, temporada: int) -> Figure:
 
 
 def grafico_largada_llegada(resultados: pd.DataFrame, temporada: int,
-                            correlacion: float) -> Figure:
+                            correlacion: float,
+                            destacado: str | None = None) -> Figure:
     """Dispersión del puesto de largada contra el puesto de llegada.
 
-    Los puntos sobre la diagonal terminaron donde largaron. Como el eje
-    de llegada va invertido (el 1 arriba), los puntos por encima de la
-    diagonal ganaron posiciones. El título muestra la correlación.
+    Cada punto es un piloto en una carrera. Los puntos sobre la diagonal
+    terminaron donde largaron; como el eje de llegada va invertido (el 1
+    arriba), los que están por encima ganaron posiciones. Si se indica un
+    piloto destacado, sus carreras van en color y el resto en gris.
     """
     validas = resultados[
         resultados["clasificado"] & (resultados["largada"] > 0)
     ]
+    del_destacado = validas["piloto"] == destacado
     figura = Figure(figsize=TAMANIO)
     ejes = figura.subplots()
 
-    ejes.scatter(validas["largada"], validas["llegada"],
-                 color=COLOR_PRINCIPAL, alpha=0.35, s=40)
+    ejes.scatter(validas.loc[~del_destacado, "largada"],
+                 validas.loc[~del_destacado, "llegada"],
+                 color=COLOR_SECUNDARIO, alpha=0.35, s=40,
+                 label="Resto de los pilotos")
+    if del_destacado.any():
+        _dibujar_destacado(ejes, validas[del_destacado], destacado)
     maximo = int(max(validas["largada"].max(), validas["llegada"].max()))
-    ejes.plot([1, maximo], [1, maximo], color=COLOR_SECUNDARIO,
-              linestyle="--")
-    ejes.text(0.98, 0.97, "Arriba de la línea: ganó puestos",
-              transform=ejes.transAxes, ha="right", va="top", fontsize=9)
-    ejes.text(0.02, 0.03, "Abajo de la línea: perdió puestos",
-              transform=ejes.transAxes, ha="left", va="bottom", fontsize=9)
+    ejes.plot([1, maximo], [1, maximo], color="black", linewidth=1,
+              linestyle="--", label="Terminó donde largó")
 
     ejes.set_title(f"Largada vs. llegada – {temporada} "
-                   f"(correlación de Spearman: {correlacion})")
+                   f"(correlación de Spearman: {correlacion})\n"
+                   "Arriba de la línea: ganó puestos · abajo: perdió puestos",
+                   fontsize=11)
     ejes.set_xlabel("Puesto de largada")
     ejes.set_ylabel("Puesto de llegada")
     ejes.invert_yaxis()
     ejes.xaxis.set_major_locator(MaxNLocator(integer=True))
     ejes.yaxis.set_major_locator(MaxNLocator(integer=True))
+    leyenda = ejes.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12),
+                          ncol=3, frameon=False)
+    for simbolo in leyenda.legend_handles:
+        if hasattr(simbolo, "set_sizes"):
+            simbolo.set_sizes([60])
     ejes.grid(alpha=0.3)
     _quitar_bordes(ejes)
     figura.tight_layout()
     return figura
+
+
+def _dibujar_destacado(ejes, carreras: pd.DataFrame, piloto: str) -> None:
+    """Dibuja las carreras de un piloto: el tamaño indica cuántas coinciden.
+
+    Varias carreras con la misma largada y llegada (por ejemplo, largar
+    primero y ganar) caerían en el mismo punto; por eso se agrupan y se
+    escribe la cantidad dentro del círculo.
+    """
+    grupos = carreras.groupby(["largada", "llegada"]).size().reset_index(
+        name="cantidad")
+    ejes.scatter(grupos["largada"], grupos["llegada"],
+                 s=70 + 45 * (grupos["cantidad"] - 1),
+                 color=COLOR_PRINCIPAL, alpha=0.9, zorder=3,
+                 label=f"{piloto} ({len(carreras)} carreras)")
+    for grupo in grupos[grupos["cantidad"] > 1].itertuples():
+        ejes.text(grupo.largada, grupo.llegada, str(grupo.cantidad),
+                  color="white", fontsize=8, fontweight="bold",
+                  ha="center", va="center", zorder=4)
 
 
 def guardar_grafico(figura: Figure, nombre_archivo: str) -> Path:

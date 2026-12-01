@@ -13,6 +13,8 @@ from tabulate import tabulate
 
 CARPETA_REPORTES = Path("reportes")
 FILAS_POR_TABLA = 10
+COLUMNAS_PILOTOS = ["posicion", "piloto", "equipo", "puntos", "victorias"]
+COLUMNAS_CONSTRUCTORES = ["posicion", "equipo", "puntos", "victorias"]
 
 
 def armar_reporte(temporada: int, datos: dict) -> str:
@@ -22,8 +24,8 @@ def armar_reporte(temporada: int, datos: dict) -> str:
         temporada: año del reporte.
         datos: diccionario con las tablas y valores ya calculados:
             "pilotos", "constructores", "duelos", "posiciones" (DataFrames),
-            "ronda_lider" (int), "rondas" (int), "correlacion" (float),
-            "interpretacion" (str) y "graficos" (dict nombre -> ruta).
+            "conclusiones" (lista de frases) y "graficos" (dict nombre ->
+            ruta del PNG).
     """
     pilotos = datos["pilotos"]
     campeon = pilotos.iloc[0]
@@ -35,13 +37,13 @@ def armar_reporte(temporada: int, datos: dict) -> str:
         "Temporadas de F1. Datos: API Jolpica-F1.",
         "## Campeón",
         f"**{campeon['piloto']}** ({campeon['equipo']}) con "
-        f"{campeon['puntos']:g} puntos y {campeon['victorias']} victorias. "
-        f"Lideró sin interrupción desde la ronda {datos['ronda_lider']} "
-        f"de {datos['rondas']}.",
+        f"{campeon['puntos']:g} puntos y {campeon['victorias']} victorias.",
+        "## Conclusiones",
+        _lista_numerada(datos["conclusiones"]),
         "## Campeonato de pilotos",
-        _tabla_markdown(pilotos.head(FILAS_POR_TABLA)),
+        _tabla_markdown(pilotos[COLUMNAS_PILOTOS].head(FILAS_POR_TABLA)),
         "## Campeonato de constructores",
-        _tabla_markdown(datos["constructores"]),
+        _tabla_markdown(datos["constructores"][COLUMNAS_CONSTRUCTORES]),
         "## Evolución de puntos",
         _imagen(graficos["evolucion"], "Puntos acumulados por ronda"),
         "## Duelo entre compañeros",
@@ -51,8 +53,6 @@ def armar_reporte(temporada: int, datos: dict) -> str:
         "## Posiciones ganadas en carrera",
         _tabla_markdown(datos["posiciones"].head(FILAS_POR_TABLA)),
         _imagen(graficos["largada_llegada"], "Largada contra llegada"),
-        "## Conclusiones",
-        datos["interpretacion"],
     ]
     return "\n\n".join(secciones) + "\n"
 
@@ -69,6 +69,12 @@ def _tabla_markdown(tabla: pd.DataFrame) -> str:
     """Convierte un DataFrame en una tabla Markdown."""
     return tabulate(tabla, headers="keys", tablefmt="github",
                     showindex=False)
+
+
+def _lista_numerada(frases: list) -> str:
+    """Convierte una lista de frases en una lista numerada de Markdown."""
+    return "\n".join(f"{numero}. {frase}"
+                     for numero, frase in enumerate(frases, start=1))
 
 
 def _imagen(ruta: Path, descripcion: str) -> str:

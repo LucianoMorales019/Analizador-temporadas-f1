@@ -207,7 +207,8 @@ def guardar_graficos(temporada: int, resultados, analizado: dict) -> dict:
             analizado["acumulados"], temporada),
         "duelos": graficos.grafico_duelos(analizado["duelos"], temporada),
         "largada_llegada": graficos.grafico_largada_llegada(
-            resultados, temporada, analizado["correlacion"]),
+            resultados, temporada, analizado["correlacion"],
+            destacado=analizado["acumulados"].columns[0]),
     }
     rutas = {}
     for nombre, figura in figuras.items():
@@ -247,11 +248,9 @@ def ver_reporte(temporada: int) -> None:
             api.obtener_campeonato_constructores(temporada)),
         "duelos": analizado["duelos"],
         "posiciones": analizado["posiciones"],
-        "ronda_lider": analisis.ronda_liderazgo_definitivo(
-            analizado["acumulados"]),
-        "rondas": int(resultados["ronda"].max()),
-        "interpretacion": analisis.interpretar_correlacion(
-            analizado["correlacion"]),
+        "conclusiones": analisis.conclusiones_temporada(
+            analizado["acumulados"], analizado["duelos"],
+            analizado["posiciones"], analizado["correlacion"]),
         "graficos": guardar_graficos(temporada, resultados, analizado),
     }
     ruta = reportes.guardar_reporte(

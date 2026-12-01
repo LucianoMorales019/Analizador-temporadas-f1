@@ -7,6 +7,8 @@ posiciones ganadas en carrera y estadísticas descriptivas por piloto.
 
 import pandas as pd
 
+MINIMO_CARRERAS = 5
+
 
 def puntos_acumulados(resultados: pd.DataFrame,
                       sprints: pd.DataFrame) -> pd.DataFrame:
@@ -139,12 +141,91 @@ def correlacion_largada_llegada(resultados: pd.DataFrame) -> float:
 
 
 def interpretar_correlacion(valor: float) -> str:
-    """Traduce un coeficiente de correlación a una frase en palabras."""
+    """Explica en palabras qué significa el coeficiente de correlación."""
     if valor >= 0.7:
         fuerza = "fuerte"
+        lectura = ("la clasificación del sábado define casi siempre el "
+                   "resultado del domingo")
     elif valor >= 0.4:
         fuerza = "moderada"
+        lectura = ("en general quien larga adelante termina adelante, pero "
+                   "hay bastantes remontadas y caídas")
     else:
         fuerza = "débil"
-    return (f"Relación {fuerza} entre largada y llegada ({valor}): "
-            f"cuanto más cerca de 1, más pesa la clasificación del sábado.")
+        lectura = ("la largada pesa poco: el resultado se decide en "
+                   "carrera")
+    return (f"La correlación entre el puesto de largada y el de llegada fue "
+            f"de {_decimal(valor)} ({fuerza}). Un 1 significaría que todos "
+            f"terminan en el mismo orden en que largan y un 0, que no hay "
+            f"relación; con este valor, {lectura}.")
+
+
+def duelo_mas_desparejo(duelos: pd.DataFrame,
+                        minimo_carreras: int = MINIMO_CARRERAS) -> dict | None:
+    """Busca el par de compañeros donde uno dominó más al otro.
+
+    Compara la proporción de carreras ganadas por el que más ganó, entre
+    los pares con al menos minimo_carreras juntos (así un 2 a 0 no le
+    gana a un 15 a 0).
+    """
+    candidatos = duelos[duelos["carreras"] >= minimo_carreras]
+    if candidatos.empty:
+        return None
+    mejor = candidatos[["delante_1", "delante_2"]].max(axis=1)
+    duelo = candidatos.loc[(mejor / candidatos["carreras"]).idxmax()]
+    gana_el_1 = duelo["delante_1"] >= duelo["delante_2"]
+    return {
+        "equipo": duelo["equipo"],
+        "ganador": duelo["piloto_1"] if gana_el_1 else duelo["piloto_2"],
+        "perdedor": duelo["piloto_2"] if gana_el_1 else duelo["piloto_1"],
+        "a_favor": int(max(duelo["delante_1"], duelo["delante_2"])),
+        "carreras": int(duelo["carreras"]),
+    }
+
+
+def mayor_remontada(posiciones: pd.DataFrame,
+                    minimo_carreras: int = MINIMO_CARRERAS) -> dict | None:
+    """Devuelve el piloto que más puestos ganó en promedio por carrera."""
+    candidatos = posiciones[posiciones["carreras"] >= minimo_carreras]
+    if candidatos.empty:
+        return None
+    fila = candidatos.loc[candidatos["promedio"].idxmax()]
+    return {"piloto": fila["piloto"], "promedio": float(fila["promedio"]),
+            "mejor": int(fila["mejor"])}
+
+
+def conclusiones_temporada(acumulados: pd.DataFrame, duelos: pd.DataFrame,
+                           posiciones: pd.DataFrame,
+                           correlacion: float) -> list:
+    """Redacta las conclusiones principales de la temporada con sus datos."""
+    lider, segundo = acumulados.columns[0], acumulados.columns[1]
+    puntos = acumulados.iloc[-1]
+    conclusiones = [
+        f"{lider} ganó el campeonato con {puntos[lider]:g} puntos, "
+        f"{puntos[lider] - puntos[segundo]:g} más que {segundo}, y lideró "
+        f"sin interrupción desde la ronda "
+        f"{ronda_liderazgo_definitivo(acumulados)} de {len(acumulados)}."
+    ]
+
+    duelo = duelo_mas_desparejo(duelos)
+    if duelo:
+        conclusiones.append(
+            f"El duelo más desparejo fue el de {duelo['equipo']}: "
+            f"{duelo['ganador']} terminó delante de {duelo['perdedor']} en "
+            f"{duelo['a_favor']} de las {duelo['carreras']} carreras que "
+            f"ambos terminaron.")
+
+    remontada = mayor_remontada(posiciones)
+    if remontada:
+        conclusiones.append(
+            f"{remontada['piloto']} fue quien más puestos ganó por carrera: "
+            f"{_decimal(remontada['promedio'])} en promedio, con una "
+            f"remontada máxima de {remontada['mejor']} puestos.")
+
+    conclusiones.append(interpretar_correlacion(correlacion))
+    return conclusiones
+
+
+def _decimal(numero: float) -> str:
+    """Escribe un número con dos decimales y coma, como en castellano."""
+    return f"{numero:.2f}".replace(".", ",")
