@@ -1,10 +1,10 @@
 # Analizador de Temporadas de F1
 
-Programa de consola en Python que descarga datos reales de Fórmula 1 y
-analiza una temporada completa: campeonatos, resultados por carrera,
-evolución de puntos, duelos entre compañeros de equipo, posiciones
-ganadas y estadísticas por piloto. Genera gráficos y un reporte completo
-de la temporada en Markdown.
+Programa en Python, por consola o en el navegador, que descarga datos
+reales de Fórmula 1 y analiza una temporada completa: campeonatos,
+resultados por carrera, evolución de puntos, duelos entre compañeros de
+equipo, posiciones ganadas y estadísticas por piloto. Genera gráficos y
+un reporte completo de la temporada en Markdown.
 
 Trabajo Final de **Programación 1** – Ciencia de Datos (ISTEA), 2026.
 
@@ -22,6 +22,7 @@ Trabajo Final de **Programación 1** – Ciencia de Datos (ISTEA), 2026.
 | Estadísticas de un piloto | Victorias, podios, abandonos, mediana y desvío del puesto de llegada | ✅ |
 | Gráficos | Evolución de puntos, duelos y largada vs. llegada (PNG) | ✅ |
 | Reporte de temporada | Todo lo anterior en un archivo Markdown, con conclusiones redactadas a partir de los datos | ✅ |
+| Versión web | Todas las consultas en el navegador, con pestañas y gráfico interactivo | ✅ |
 
 ## Instalación
 
@@ -40,7 +41,15 @@ source venv/bin/activate     # Linux / macOS
 pip install -r requirements.txt
 ```
 
+`requirements.txt` instala todo lo necesario para las dos versiones,
+incluido Streamlit para la web.
+
 ## Uso
+
+El programa se puede usar de dos formas. Las dos usan el mismo paquete
+`f1`, así que los resultados son idénticos.
+
+### Por consola
 
 ```bash
 python main.py
@@ -53,7 +62,7 @@ siguientes los leen de la caché local y son instantáneas.
 Para obtener todo de una vez: opción 1 → año → opción 10. Se genera
 `reportes/reporte_<año>.md` con sus gráficos en `graficos/`.
 
-### Versión web (Streamlit)
+### En el navegador (Streamlit)
 
 ```bash
 streamlit run app.py
@@ -62,9 +71,7 @@ streamlit run app.py
 Se abre en el navegador (http://localhost:8501). La temporada se elige
 en la barra lateral y cada consulta del menú es una pestaña: Resumen,
 Campeonatos, Carreras, Evolución (gráfico interactivo), Duelos,
-Posiciones y Piloto. Usa los mismos módulos del paquete `f1`, así que
-los números coinciden con los de la consola. Para cerrarla: Ctrl+C en
-la terminal.
+Posiciones y Piloto. Para cerrarla: Ctrl+C en la terminal.
 
 ## Ejemplo: temporada 2023
 
@@ -178,10 +185,6 @@ funcione en años sin campeonato de constructores.
 | matplotlib | Gráficos PNG |
 | streamlit | Versión web con pestañas y gráficos interactivos |
 | pytest | Pruebas automáticas |
-
-## Próximos pasos
-
-- Publicar la versión web en Streamlit Community Cloud.
 
 ## Autor
 
