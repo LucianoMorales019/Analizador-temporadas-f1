@@ -53,6 +53,19 @@ siguientes los leen de la caché local y son instantáneas.
 Para obtener todo de una vez: opción 1 → año → opción 10. Se genera
 `reportes/reporte_<año>.md` con sus gráficos en `graficos/`.
 
+### Versión web (Streamlit)
+
+```bash
+streamlit run app.py
+```
+
+Se abre en el navegador (http://localhost:8501). La temporada se elige
+en la barra lateral y cada consulta del menú es una pestaña: Resumen,
+Campeonatos, Carreras, Evolución (gráfico interactivo), Duelos,
+Posiciones y Piloto. Usa los mismos módulos del paquete `f1`, así que
+los números coinciden con los de la consola. Para cerrarla: Ctrl+C en
+la terminal.
+
 ## Ejemplo: temporada 2023
 
 ![Puntos acumulados por ronda](graficos/2023_evolucion.png)
@@ -82,6 +95,7 @@ Reporte completo: [reportes/reporte_2023.md](reportes/reporte_2023.md)
 ```
 analizador-temporadas-f1/
 ├── main.py              # Menú: pide datos y delega en el paquete f1
+├── app.py               # Versión web con Streamlit (mismo paquete f1)
 ├── f1/                  # Paquete propio
 │   ├── api.py           # Consultas a la API, paginación y caché
 │   ├── procesamiento.py # Respuestas JSON → tablas de pandas
@@ -162,11 +176,12 @@ funcione en años sin campeonato de constructores.
 | pandas | Tablas, filtros y cálculos |
 | tabulate | Tablas en la terminal y en el reporte Markdown |
 | matplotlib | Gráficos PNG |
+| streamlit | Versión web con pestañas y gráficos interactivos |
 | pytest | Pruebas automáticas |
 
 ## Próximos pasos
 
-- Interfaz web con Streamlit que reutilice los mismos módulos.
+- Publicar la versión web en Streamlit Community Cloud.
 
 ## Autor
 
